@@ -1,0 +1,40 @@
+{
+  "SW Astable": [
+    {
+      "name": "Crawl P39",
+      "params": {
+        "Preset": "Lissajous Crawl",
+        "Phosphor": "P39 Very Long",
+        "Persistence": 0.1
+      }
+    },
+    {
+      "name": "Raster Amber",
+      "params": {
+        "Preset": "Raster",
+        "Phosphor": "P7 Blue/Amber",
+        "Persistence": 0.25
+      }
+    },
+    {
+      "name": "Four Dots Long Green",
+      "params": {
+        "Preset": "Four Dots",
+        "Phosphor": "P2 Long Green",
+        "Persistence": 0.6
+      }
+    },
+    {
+      "name": "Four Dots Audio",
+      "params": {
+        "Preset": "Custom",
+        "Ch1 CV Source": "Audio",
+        "Ch1 CV Depth": 1.0
+      },
+      "leave": [
+        "Phosphor",
+        "Persistence"
+      ]
+    }
+  ]
+}

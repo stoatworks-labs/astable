@@ -1,9 +1,11 @@
 # Astable
 
 > **AI-assisted project.** This codebase was created with [Claude](https://claude.com/claude-code)
-> (Anthropic), directed and reviewed by a human author. **It's been registered, loaded and
-> instantiated in Resolume Arena 7.27.1 on Windows, on a software rasteriser, but never on a GPU
-> in Resolume, and never in Arena on macOS** (see [Status](#status)). The circuit is measured
+> (Anthropic), directed and reviewed by a human author. **An earlier build was registered,
+> loaded and instantiated in Resolume Arena 7.27.1 on Windows, on a software rasteriser. v0.1.2
+> has been loaded in Arena 7.29 on macOS, where every preset in Resolume's own menu is listed
+> and applies exactly the values it should; v0.1.2 on Windows: WINDOWS_PENDING** (see
+> [Status](#status)). The circuit is measured
 > rather than taken on trust: `attest --period` drives ten (Ra, Rb, C) triples through the
 > simulated timers and fails if the period misses 0.693 (Ra + 2Rb) C or the duty misses
 > (Ra + Rb) / (Ra + 2Rb) by more than 1%, `attest --swing` checks the capacitor runs between
@@ -154,6 +156,60 @@ patch bay, the yoke and Brightness; the supply and the rest of the tube are left
 alone, because which television this is on is a different question from which
 breadboard you're watching.
 
+`Face Aspect` is continuous, but from v0.1.2 the face's buffer only changes
+width at the common face shapes (1:1, 5:4, 4:3, 3:2, 16:10, 16:9 and 2:1), so
+dragging it no longer wipes the trail on every frame. A face between two of
+those is drawn from the next wider buffer, which resamples it slightly.
+
+## Presets in Resolume's own menu
+
+From v0.1.2 Astable also puts eleven presets in **Resolume's own preset menu**
+(the dropdown at the top of the source's panel): the seven above, which also set
+the Preset control so the two agree, and four that are Arena-only:
+
+- **Crawl P39**: Lissajous Crawl on the P39 very-long phosphor.
+- **Raster Amber**: Raster on P7, the blue/amber phosphor.
+- **Four Dots Long Green**: Four Dots on P2, the long green, so each dot drags a
+  comet tail.
+- **Four Dots Audio**: Four Dots with Arena's audio into channel 1's pin 5 at
+  full depth. It responds once audio is routed to the clip.
+
+There's nothing to install. The first time Arena or Avenue loads Astable, it
+writes them into `Documents/Resolume Arena/Presets/Sources/SW Astable/`
+(Avenue's own folder in Avenue) before Resolume reads that folder. Loaded
+anywhere else, it writes nothing. The seven from the Preset control leave the
+phosphor and its persistence where you set them, as the Preset control does; the
+first three extras pair a figure with a phosphor, so they set both. None of them
+touches Vcc, Audio, Audio Gain, Focus, Face Aspect, Corner Radius or Overscan.
+Astable only replaces a preset it wrote and you haven't changed: edit one and
+yours stays, delete one and it stays gone. Delete the folder to get them all
+back, or set the environment variable `STOATWORKS_ARENA_PRESETS=off` to stop it
+writing anything.
+
+## Fixed in v0.1.2
+
+- **The circuit ran about half as fast again in Resolume, and trails faded
+  early.** Resolume draws each instant two or three times (its preview, its
+  output, its thumbnails) at the same host time, and each of those draws stepped
+  the timers, the yoke and the phosphor by another 1/240 s. A repeated draw now
+  shows the frame already drawn and steps nothing; more than eight in a row is a
+  stopped clock, and the circuit runs on as it always did.
+- **The tube face's soft rim came out too dark.** Resolume reads a source's
+  output as straight alpha, and Astable wrote premultiplied, so the antialiased
+  edge was darkened by its own coverage a second time. It now writes straight
+  alpha.
+- **Dragging Face Aspect stuttered and wiped the trail on every frame**, because
+  every new value reallocated all four face buffers: 241 allocations over a
+  240-frame drag across its whole travel at 1080p, now 7 (see *Controls*).
+- **The host's OpenGL state is handed back as it was found**: the vertex array,
+  the array buffer, the program, the active texture unit, the textures on units
+  0 to 2, both framebuffers and the clear colour, not only the blend and the
+  viewport.
+- **The constructor no longer touches the disk.** It used to open the log, and
+  the first one in a process spawned a shell to make the log folder: about
+  6.4 ms, where it now takes about 68 µs. The log opens at `InitGL`, and its
+  folder is made with `mkdir(2)`.
+
 ## Where it comes from
 
 Inspired by [Ms Mad Lemon](https://www.youtube.com/@MsMadLemon)'s
@@ -184,12 +240,18 @@ GLEW via vcpkg. C++17 + GLSL 4.10, FFGL 2.1 with the SDK as a submodule.
 ## Building and testing
 
 ```bash
-tools/verify.sh              # everything: 24 checks, about 11 seconds
+tools/verify.sh              # everything: 34 checks with oxbow, about 14 seconds
 ./build/attest --period      # the datasheet formula, measured
 ./build/attest --dots        # two squares into X and Y really are four dots
 ./build/attest --yoke        # a coil's step response is the right exponential
 python3 tools/sweep.py       # no dead controls
+./build/attest --pipe --width 320 --height 180 --frames 90 --repeat 3 > /tmp/x.rgba   # drawn as Resolume draws it
 ```
+
+`verify.sh` looks for a built oxbow beside the repo's checkout (from a git
+worktree, beside the main checkout). Without one there, point `OXBOW` at a
+built `oxbow` binary, or its four checks are skipped and 30 run. The second half of the Arena presets step needs the stoatworks-backend
+checkout, and skips, saying so, without it.
 
 `attest` drives the real plugin class in a headless GL context and its time
 comes from a frame counter, so two runs of the same command produce identical
@@ -212,10 +274,11 @@ until the reader stops.
 
 ## Status
 
-**v0.1.1, and still early days.** Dated 2026-09-22.
+**v0.1.2, and still early days.** The table below dates from 2026-09-22; the
+v0.1.2 rows and counts are from 2026-11-28.
 
-**Verified on my Mac** (M4 Max, macOS 26.4), all 24 checks in
-`tools/verify.sh`:
+**Verified on my Mac** (M4 Max, macOS 26.4), all 34 checks in
+`tools/verify.sh` (30 without oxbow):
 
 | check | what it establishes |
 |---|---|
@@ -228,13 +291,29 @@ until the reader stops.
 | `--energy` | total light varies **0.0103%** across a 100:1 range of sweep speed |
 | `--presets` | seven presets all render, all differ, and row 1 is byte-identical to the defaults |
 | `--names` | no name or display string over FFGL's 16 characters |
+| `--ctor` | the constructor takes microseconds (about 68 µs; it was 6.4 ms) and touches no file, the first in a fresh process included |
+| `--glstate` | every GL binding the renderer touches comes back as the host had it |
+| `--straight` | the source's rim is straight colour, as Resolume reads it |
+| `--realloc` | dragging Face Aspect or Focus across its whole travel, or a thumbnail-sized repeat draw, reallocates the face only at a rung |
+| `--repeat 3` | four runs (the defaults, Lissajous Crawl on P39 at long persistence, Raster, and audio into Ch1's pin 5) drawn three times a frame are the same 90 frames, byte for byte, as drawn once |
 | `tools/sweep.py` | all **82** swept parameters measurably change the picture; 5 skipped with reasons |
 | oxbow | the bundle registers, instantiates and lights pixels in a real FFGL host — reported as `SW Astable` / `AT01` / source |
 | `demo/tools/check_shaders.py` | the browser demo's nine shader copies are byte-identical to `source/render/shaders/` |
+| Arena presets | Resolume's preset menu matches the Preset control (`tools/arena_presets_table.py --check`), and the compiled-in XML matches that (the preset kit's `build . --check`) |
 
-Render cost, from `attest --bench`: **0.377 ms/frame at 720p, 0.394 at 1080p,
-0.871 at 4K**, about 2.4% of a 60 fps frame at 1080p. That's macOS only; nothing
-has been timed on Windows.
+Render cost, from `attest --bench` on 2026-11-28: **0.384 ms/frame at 720p,
+0.376 at 1080p, 0.838 at 4K**, about 2.3% of a 60 fps frame at 1080p. That's
+macOS only; nothing has been timed on Windows.
+
+### In Resolume Arena, on macOS — 2026-11-28
+
+v0.1.2, a local build, loaded in **Arena 7.29** and driven through Arena's REST
+API: all eleven presets in Resolume's own menu are listed and apply exactly the
+values `presets/arena.json` asks for (`arena_presets.py check`, from
+stoatworks-backend/resolume-presets), and a contact sheet of them looked right.
+That check sets values and reads them back. The repeat-draw, alpha, Face Aspect
+and GL-state fixes are proved in `attest`, not by measuring Arena. v0.1.2 on
+Windows: WINDOWS_PENDING.
 
 ### In Resolume Arena, on Windows — 2026-09-21
 
@@ -261,14 +340,16 @@ from **Mesa llvmpipe** dropped in beside Arena: the plugin reported
 
 **What isn't established yet:**
 
-- **It has never run on a GPU in Resolume, and has never been instantiated in
-  Arena on macOS.** The Windows run was entirely on llvmpipe, a software
-  rasteriser, and says nothing about performance in a host.
-- **Nothing longer than a look was exercised in the host.** No long session, no
-  composition save and reload, and no preset recall in Arena, so whether the
-  preset override makes sense to an operator over a session is still open, as
-  is whether eighty-seven controls in eleven groups is usable rather than just
-  present.
+- **Nobody has watched it run on a GPU in Resolume.** The Windows run was
+  entirely on llvmpipe, a software rasteriser, and says nothing about
+  performance in a host. On macOS v0.1.2 has been loaded in Arena 7.29 and its
+  presets checked, by values and a contact sheet, but no session was played
+  through and nothing was timed there.
+- **Nothing longer than a look was exercised in the host.** No long session and
+  no composition save and reload. Presets from Resolume's own menu recall
+  exactly in Arena 7.29 on macOS; whether the preset override makes sense to an
+  operator over a session is still open, as is whether eighty-seven controls in
+  eleven groups is usable rather than just present.
 - **Nothing has been checked against a real 555.** The model follows the
   datasheet and the measurements agree with the datasheet, which is a claim
   about internal consistency, not about a part on a breadboard.
@@ -281,9 +362,12 @@ from **Mesa llvmpipe** dropped in beside Arena: the plugin reported
   harness's injected flat spectrum, so the bin count and the `sqrt` on the
   magnitudes are taken from the fleet's other plugins rather than measured here.
   Resolume's 64-bin FFT mapping remains an assumption.
-- No user guide and no OpenFX port, as neither was in scope for 0.1.1. The
-  browser demo was on this list too and has since shipped; it's linked at the
-  top.
+- **Four Dots Audio has only been recalled, never heard.** Arena lists it and it
+  sets channel 1's pin 5 to the audio at full depth, but no real audio has reached
+  the plugin there (see the next point).
+- No user guide and no OpenFX port, as neither was in scope for 0.1.1 or 0.1.2.
+  The browser demo was on this list too and has since shipped; it's linked at
+  the top.
 - `ATTRIBUTIONS.md` is still a provisional hand copy in the shape the fleet's
   sync scripts generate. `source/StoatworksAbout.h` isn't: it's generated from
   the project's registration, and hand-editing it will be overwritten.
@@ -295,7 +379,10 @@ since this runs inside someone else's host. It exists for the one failure that
 actually happens: a shader that won't compile, which otherwise looks like "the
 source does nothing" with no message anywhere. It's in `~/Library/Logs/astable/`
 on macOS and `%LOCALAPPDATA%\astable\` on Windows, and that log is what proved
-Arena had loaded the DLL and compiled the shaders.
+Arena had loaded the DLL and compiled the shaders. From v0.1.2 it opens at
+`InitGL` rather than in the constructor, so the `plugin loaded build=` line comes
+when the first clip is set up; in Arena or Avenue the first constructor may
+open it early, once, to say which presets it wrote into Resolume's menu.
 
 <!-- attributions:start -->
 This project is built on other people's work — see [ATTRIBUTIONS.md](ATTRIBUTIONS.md).

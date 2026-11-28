@@ -4,6 +4,9 @@
 // on 2026-09-21, renamed into the astable namespace and otherwise unchanged
 // except where a comment below says so. The renderer is the same author's
 // energy-conserving beam model; see ATTRIBUTIONS.md and AGENTS.md.
+//
+// Changed here: SavedGLState puts back everything the renderer touches, not
+// only blend and viewport. See the note inside it.
 #include <FFGLSDK.h>
 
 namespace astable
@@ -25,6 +28,10 @@ namespace astable
 */
 struct SavedGLState
 {
+	/// The texture units the renderer binds: 0 and 1 for the face and the
+	/// halo, 2 for the clip (or a stand-in) in the glass pass.
+	static constexpr int kUnits = 3;
+
 	GLint viewport[ 4 ];
 	GLboolean blend;
 	GLint blendSrcRGB;
@@ -32,6 +39,21 @@ struct SavedGLState
 	GLint blendSrcAlpha;
 	GLint blendDstAlpha;
 	GLboolean programPointSize;
+
+	//astable: everything else the renderer touches, put back as it was found
+	//rather than to zero. The SDK's Scoped* bindings and quad.Draw() all leave
+	//0 behind, and ScopeBuffer::ClearTo sets the clear colour -- so before
+	//this a host's vertex array, array buffer, program, active unit and unit
+	//0-2 textures came back unbound, and its clear colour came back black on
+	//every frame that allocated a buffer (`attest --glstate`).
+	GLint vertexArray;
+	GLint arrayBuffer;
+	GLint program;
+	GLint activeTexture;
+	GLint texture[ kUnits ];
+	GLint drawFramebuffer;
+	GLint readFramebuffer;
+	GLfloat clearColour[ 4 ];
 
 	void Capture()
 	{
@@ -42,6 +64,20 @@ struct SavedGLState
 		glGetIntegerv( GL_BLEND_SRC_ALPHA, &blendSrcAlpha );
 		glGetIntegerv( GL_BLEND_DST_ALPHA, &blendDstAlpha );
 		programPointSize = glIsEnabled( GL_PROGRAM_POINT_SIZE );
+
+		glGetIntegerv( GL_VERTEX_ARRAY_BINDING, &vertexArray );
+		glGetIntegerv( GL_ARRAY_BUFFER_BINDING, &arrayBuffer );
+		glGetIntegerv( GL_CURRENT_PROGRAM, &program );
+		glGetIntegerv( GL_ACTIVE_TEXTURE, &activeTexture );
+		for( int u = 0; u < kUnits; ++u )
+		{
+			glActiveTexture( static_cast< GLenum >( GL_TEXTURE0 + u ) );
+			glGetIntegerv( GL_TEXTURE_BINDING_2D, &texture[ u ] );
+		}
+		glActiveTexture( static_cast< GLenum >( activeTexture ) );
+		glGetIntegerv( GL_DRAW_FRAMEBUFFER_BINDING, &drawFramebuffer );
+		glGetIntegerv( GL_READ_FRAMEBUFFER_BINDING, &readFramebuffer );
+		glGetFloatv( GL_COLOR_CLEAR_VALUE, clearColour );
 	}
 
 	void Restore() const
@@ -56,7 +92,19 @@ struct SavedGLState
 			glEnable( GL_PROGRAM_POINT_SIZE );
 		else
 			glDisable( GL_PROGRAM_POINT_SIZE );
-		glBindVertexArray( 0 );
+
+		glBindVertexArray( static_cast< GLuint >( vertexArray ) );
+		glBindBuffer( GL_ARRAY_BUFFER, static_cast< GLuint >( arrayBuffer ) );
+		glUseProgram( static_cast< GLuint >( program ) );
+		for( int u = 0; u < kUnits; ++u )
+		{
+			glActiveTexture( static_cast< GLenum >( GL_TEXTURE0 + u ) );
+			glBindTexture( GL_TEXTURE_2D, static_cast< GLuint >( texture[ u ] ) );
+		}
+		glActiveTexture( static_cast< GLenum >( activeTexture ) );
+		glBindFramebuffer( GL_DRAW_FRAMEBUFFER, static_cast< GLuint >( drawFramebuffer ) );
+		glBindFramebuffer( GL_READ_FRAMEBUFFER, static_cast< GLuint >( readFramebuffer ) );
+		glClearColor( clearColour[ 0 ], clearColour[ 1 ], clearColour[ 2 ], clearColour[ 3 ] );
 	}
 };
 

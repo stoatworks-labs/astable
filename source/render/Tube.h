@@ -4,6 +4,8 @@
 // on 2026-09-21, renamed into the astable namespace and otherwise unchanged
 // except where a comment below says so. The renderer is the same author's
 // energy-conserving beam model; see ATTRIBUTIONS.md and AGENTS.md.
+//
+// Changed here: faceWidthFor's ladder (see Tube.cpp).
 namespace astable
 {
 /**
@@ -72,7 +74,9 @@ TubeSpec television();
 /// one that needs the texels.
 int faceSizeFor( float spotFraction, int outputHeight );
 
-/// Width to go with that height. Rounded, never zero.
+/// Width to go with that height: `height * aspect`, with the aspect first raised
+/// to the next rung of a short ladder of face shapes so that dragging Face
+/// Aspect does not reallocate on every frame. Rounded, never zero.
 int faceWidthFor( int faceHeight, float faceAspect );
 
 /// Beam units to square output units: the scale that fits the whole face inside

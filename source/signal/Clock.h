@@ -4,6 +4,9 @@
 // on 2026-09-21, renamed into the astable namespace and otherwise unchanged
 // except where a comment below says so. The renderer is the same author's
 // energy-conserving beam model; see ATTRIBUTIONS.md and AGENTS.md.
+//
+// Changed here: the repeat guard (Repeated(), kRepeatSeconds, kMaxRepeats).
+// vectrix 0.1.14 has a guard of its own without the stopped-clock limit.
 #include <chrono>
 
 namespace astable
@@ -53,6 +56,18 @@ public:
 		return frameSeconds;
 	}
 
+	/// True when this call is the same instant drawn again. Resolume draws one
+	/// instant to the preview, the output and a thumbnail, calling SetTime with
+	/// the same time before each; those calls owe the circuit nothing. Before
+	/// the guard the clamp below turned every one of them into 1/240 s of
+	/// beam, so at three draws a frame the timers ran half as fast again and
+	/// the phosphor decayed early. On a repeat nothing here moves: Now(),
+	/// FrameSeconds() and the unit vote are as the last real frame left them.
+	bool Repeated() const
+	{
+		return repeated;
+	}
+
 	/// How many samples to synthesise for this frame at this rate. Always at
 	/// least 2 -- one sample makes no segment and the renderer would draw
 	/// nothing -- and never more than kMaxBlock.
@@ -76,11 +91,21 @@ public:
 	void Reset();
 
 private:
-	/// A frame shorter than this is a duplicate call or a clock that has not
-	/// moved; one longer is a stall, a scrub or a dropped frame. Both are
-	/// clamped rather than believed.
+	/// A frame shorter than this is clamped up to it, one longer (a stall, a
+	/// scrub or a dropped frame) down to the other. A host clock that has not
+	/// moved at all is neither: see Repeated().
 	static constexpr double kMinFrameSeconds = 1.0 / 240.0;
 	static constexpr double kMaxFrameSeconds = 1.0 / 24.0;
+
+	/// Host time that has moved by less than this (and not backwards) since
+	/// the last real frame is the same instant. The fleet's figure.
+	static constexpr double kRepeatSeconds = 0.0005;
+
+	/// More repeats than this in a row is not one instant drawn several times
+	/// but a clock that has stopped -- a paused transport, a host that never
+	/// advances it -- so every call counts again and the circuit keeps running
+	/// on the clamp, as it always has for a stopped clock.
+	static constexpr int kMaxRepeats = 8;
 
 	std::chrono::steady_clock::time_point startTime = std::chrono::steady_clock::now();
 
@@ -92,6 +117,10 @@ private:
 	double now          = 0.0;
 	double lastNow      = -1.0;
 	double frameSeconds = 1.0 / 60.0;
+
+	double guardTime = -1.0; ///< The host time of the last call that counted.
+	int repeatRun    = 0;    ///< Repeats in a row since then.
+	bool repeated    = false;
 };
 
 } // namespace astable

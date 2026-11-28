@@ -1,5 +1,7 @@
 #include "Astable.h"
 
+#include "ArenaPresets.h"
+
 #include "Diag.h"
 #include "Presets.h"
 #include "StoatworksAboutParams.h"
@@ -56,6 +58,18 @@ constexpr float kCurvature         = 0.35f;
 constexpr float kVignette          = 0.25f;
 } // namespace
 
+namespace
+{
+// The preset installer logs once, from the first constructor in Resolume, which
+// comes before InitGL has opened the log: open it here (idempotent, and
+// mkdir(2) rather than a shell) rather than lose the line.
+void presetLog( const std::string& message )
+{
+	astable::diag::init();
+	astable::diag::info( message );
+}
+} // namespace
+
 AstablePlugin::AstablePlugin()
 {
 	//A source: no input.
@@ -73,7 +87,20 @@ AstablePlugin::AstablePlugin()
 	declareParameters();
 	bench.Prepare();
 
-	diag::init();
+	//No diag::init() here. The first one in a process creates the log folder
+	//with `mkdir -p` through std::system and writes a line -- about 5 ms, in a
+	//constructor the SDK runs inside instantiateGL while Arena 7.29 may be
+	//deinitialising the previous instance on another thread (Spasis crashed
+	//Arena that way). InitGL opens the log instead; `attest --ctor` holds the
+	//constructor to microseconds and to no file system at all.
+
+	// Resolume's own preset menu: write the bundled presets into its preset
+	// folder before Arena reads it. Once per process, the first construction --
+	// Arena's plugin scan at startup, not a preset being opened -- and nothing
+	// at all outside Resolume (attest included); every later construction
+	// returns at once. That first one is the only time presetLog opens the log
+	// from here.
+	stoatworks::arena_presets::installBundled( &presetLog );
 }
 
 void AstablePlugin::declareParameters()
@@ -424,12 +451,19 @@ void AstablePlugin::updateAudio()
 
 	//Fast up, slow down: 50 ms of release, so a transient reaches the timer at
 	//once and the picture does not snap back between beats.
-	const double now = clock.Now();
-	const double dt  = ( audioClock >= 0.0 && now > audioClock ) ? now - audioClock : 0.0;
-	audioClock       = now;
-	if( raw >= audioLevel || dt <= 0.0 )
+	//
+	//Only the very first frame may snap down. No time passing means no release,
+	//not a whole one: `dt <= 0 -> snap` is the follower that never releases
+	//under a host that draws an instant twice. The clock's repeat guard keeps
+	//repeats away from here and its 1/240 s floor keeps dt above zero, so this
+	//is not reachable today -- it is here so that it stays that way.
+	const double now   = clock.Now();
+	const bool first   = audioClock < 0.0;
+	const double dt    = ( !first && now > audioClock ) ? now - audioClock : 0.0;
+	audioClock         = now;
+	if( first || raw >= audioLevel )
 		audioLevel = raw;
-	else
+	else if( dt > 0.0 )
 		audioLevel += ( raw - audioLevel ) * static_cast< float >( 1.0 - std::exp( -dt / 0.05 ) );
 }
 
@@ -477,6 +511,11 @@ BeamGeometry::RenderParams AstablePlugin::renderParams( const TubeSettings& tube
 	rp.faceBlack = 1.0f;
 	rp.opacity   = 1.0f;
 
+	//Resolume reads a SOURCE's pixels as straight colour. Premultiplied, as
+	//this wrote them before, the antialiased rim of the face was darkened by
+	//its own coverage a second time (`attest --straight`).
+	rp.straightAlpha = true;
+
 	rp.frameSeconds = static_cast< float >( frameSeconds );
 	return rp;
 }
@@ -487,6 +526,8 @@ BeamGeometry::RenderParams AstablePlugin::renderParams( const TubeSettings& tube
 
 FFResult AstablePlugin::InitGL( const FFGLViewportStruct* )
 {
+	diag::init();
+
 	auto glString = []( GLenum name ) {
 		const GLubyte* s = glGetString( name );
 		return s != nullptr ? std::string( reinterpret_cast< const char* >( s ) ) : std::string( "?" );
@@ -524,6 +565,24 @@ FFResult AstablePlugin::ProcessOpenGL( ProcessOpenGLStruct* pGL )
 		return FF_FAIL;
 
 	clock.Update( lastHostTime );
+
+	//The same instant drawn again: Resolume draws one instant to the preview,
+	//the output and a thumbnail, with the same SetTime before each. The six
+	//timers, the yoke's coupling capacitors and coils, the audio follower and
+	//the phosphor are all state, and before this every repeat stepped them by
+	//the clock's 1/240 s floor -- at three draws a frame the circuit ran at
+	//1.5x and the trail decayed early. The picture is the one already drawn,
+	//so draw it again (`attest --repeat 3`, and verify.sh's once-vs-three).
+	if( clock.Repeated() )
+	{
+		const Resolved resolved = resolve();
+		if( beam.Present( renderParams( resolved.tube, clock.FrameSeconds() ), pGL->HostFBO, viewport, 0, 1.0f,
+		                  1.0f ) )
+			return FF_SUCCESS;
+		//Nothing drawn yet to show again (the first draw after InitGL): fall
+		//through and render it.
+	}
+
 	updateAudio();
 
 	const Resolved resolved = resolve();

@@ -12,6 +12,8 @@
 
 #if defined( _WIN32 )
 	#include <windows.h>
+#else
+	#include <sys/stat.h>
 #endif
 
 namespace astable::diag
@@ -72,8 +74,20 @@ void createDirectories( const std::string& path )
 	}
 	CreateDirectoryA( path.c_str(), nullptr );
 #else
-	std::string command = "mkdir -p '" + path + "'";
-	(void)std::system( command.c_str() );
+	// mkdir(2) a component at a time, as the Windows branch does. It used to be
+	// std::system( "mkdir -p '...'" ): a shell spawned from inside the host,
+	// milliseconds, and a quote anywhere in the path broke it. The Arena preset
+	// installer can open the log from the first constructor (once, in
+	// Resolume), so this has to be quick. An existing directory is EEXIST,
+	// ignored.
+	std::string partial;
+	for( char c : path )
+	{
+		if( c == '/' && !partial.empty() )
+			(void)::mkdir( partial.c_str(), 0755 );
+		partial += c;
+	}
+	(void)::mkdir( path.c_str(), 0755 );
 #endif
 }
 

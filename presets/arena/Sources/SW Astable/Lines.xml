@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Preset name="Lines" uniqueId="AT01" className="SW Astable">
+  <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="29" microVersion="0" revision="33052"/>
+  <VideoSource storage="0" name="VideoSource" type="GeneratorVideoSource">
+    <RenderPass name="SW Astable" type="FFGLGenerator" uniqueTypeId="AT01" uniqueId="1257474270480" baseType="Generator">
+      <Params name="Params">
+        <ParamRange name="Ch1 Ra" T="DOUBLE" default="0.3333300054073334" value="0.33333">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch1 Rb" T="DOUBLE" default="0.224030002951622" value="0.22403">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Ch1 C Decade" T="FLOAT" default="2" value="2" storeChoices="0"/>
+        <ParamRange name="Ch1 C Fine" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Ch1 CV Source" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Ch1 CV Depth" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch1 Mark-Space" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <Param name="Ch1 Reset" T="BOOL" default="1" value="1"/>
+        <ParamRange name="Ch1 Filter" T="DOUBLE" default="0" value="0.45">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch1 Level" T="DOUBLE" default="1" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch2 Ra" T="DOUBLE" default="0.3333300054073334" value="0.33333">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch2 Rb" T="DOUBLE" default="0.224030002951622" value="0.22403">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Ch2 C Decade" T="FLOAT" default="2" value="2" storeChoices="0"/>
+        <ParamRange name="Ch2 C Fine" T="DOUBLE" default="0.00431999983265996" value="0.00432">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Ch2 CV Source" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Ch2 CV Depth" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch2 Mark-Space" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <Param name="Ch2 Reset" T="BOOL" default="1" value="1"/>
+        <ParamRange name="Ch2 Filter" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch2 Level" T="DOUBLE" default="1" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch3 Ra" T="DOUBLE" default="0.44714999198913574" value="0.44715">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch3 Rb" T="DOUBLE" default="0.44714999198913574" value="0.44715">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Ch3 C Decade" T="FLOAT" default="1" value="1" storeChoices="0"/>
+        <ParamRange name="Ch3 C Fine" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Ch3 CV Source" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Ch3 CV Depth" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch3 Mark-Space" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <Param name="Ch3 Reset" T="BOOL" default="1" value="1"/>
+        <ParamRange name="Ch3 Filter" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch3 Level" T="DOUBLE" default="1" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch4 Ra" T="DOUBLE" default="0.666670024394989" value="0.66667">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch4 Rb" T="DOUBLE" default="0.5580000281333923" value="0.558">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Ch4 C Decade" T="FLOAT" default="3" value="3" storeChoices="0"/>
+        <ParamRange name="Ch4 C Fine" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Ch4 CV Source" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Ch4 CV Depth" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch4 Mark-Space" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <Param name="Ch4 Reset" T="BOOL" default="1" value="1"/>
+        <ParamRange name="Ch4 Filter" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch4 Level" T="DOUBLE" default="1" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch5 Ra" T="DOUBLE" default="0.224030002951622" value="0.22403">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch5 Rb" T="DOUBLE" default="0.11413999646902084" value="0.11414">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Ch5 C Decade" T="FLOAT" default="2" value="2" storeChoices="0"/>
+        <ParamRange name="Ch5 C Fine" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Ch5 CV Source" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Ch5 CV Depth" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch5 Mark-Space" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <Param name="Ch5 Reset" T="BOOL" default="1" value="1"/>
+        <ParamRange name="Ch5 Filter" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch5 Level" T="DOUBLE" default="1" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch6 Ra" T="DOUBLE" default="0.5580000281333923" value="0.558">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch6 Rb" T="DOUBLE" default="0.3333300054073334" value="0.33333">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Ch6 C Decade" T="FLOAT" default="4" value="4" storeChoices="0"/>
+        <ParamRange name="Ch6 C Fine" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Ch6 CV Source" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Ch6 CV Depth" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch6 Mark-Space" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <Param name="Ch6 Reset" T="BOOL" default="1" value="1"/>
+        <ParamRange name="Ch6 Filter" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Ch6 Level" T="DOUBLE" default="1" value="1">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="X Source" T="FLOAT" default="1" value="13" storeChoices="0"/>
+        <ParamChoice name="Y Source" T="FLOAT" default="2" value="2" storeChoices="0"/>
+        <ParamChoice name="Z Source" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="X Gain" T="DOUBLE" default="0.5" value="0.55">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Y Gain" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="X Offset" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Y Offset" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Z Mode" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Coil X" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Coil Y" T="DOUBLE" default="0" value="0">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Deflection Gain" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Amp Rail" T="DOUBLE" default="0.6600000262260437" value="0.66">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Brightness" T="DOUBLE" default="0.5" value="0.6">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Preset" T="FLOAT" default="0" value="2" storeChoices="0"/>
+      </Params>
+      <FFGLPlugin name="FFGLPlugin" uniqueId="AT01"/>
+    </RenderPass>
+  </VideoSource>
+</Preset>

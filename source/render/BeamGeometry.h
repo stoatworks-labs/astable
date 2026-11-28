@@ -4,6 +4,9 @@
 // on 2026-09-21, renamed into the astable namespace and otherwise unchanged
 // except where a comment below says so. The renderer is the same author's
 // energy-conserving beam model; see ATTRIBUTIONS.md and AGENTS.md.
+//
+// Changed here: synced with vectrix 0.1.14's Present() and straightAlpha, plus
+// FaceAllocations() for the harness. See BeamGeometry.cpp.
 #include "ScopeBuffer.h"
 #include "Tube.h"
 #include "signal/Signal.h"
@@ -113,6 +116,12 @@ public:
 		/// Drop the phosphor history. For a Reset control, and for the first
 		/// frame after the host reloads a composition.
 		bool clearHistory = false;
+
+		/// Hand the face out as straight colour rather than premultiplied. Set
+		/// by the FFGL source build: Resolume reads a source's pixels straight
+		/// and an effect's premultiplied. Ignored with a clip, which is always
+		/// premultiplied.
+		bool straightAlpha = false;
 	};
 
 	bool InitGL();
@@ -132,6 +141,15 @@ public:
 	             GLuint hostFBO, const GLint viewport[ 4 ],
 	             GLuint clipTexture, float maxU, float maxV );
 
+	/// The frame Render last drew, drawn again: no decay, no deposit, and the
+	/// ping-pong left where it is. For the host rendering one instant more than
+	/// once (preview, output, thumbnail), which must not age the phosphor.
+	/// The face and its halo are shown as they are, at whatever size the last
+	/// Render made them, into any size of target (astable).
+	/// False, drawing nothing, until Render has run once.
+	bool Present( const RenderParams& params, GLuint hostFBO, const GLint viewport[ 4 ],
+	              GLuint clipTexture, float maxU, float maxV );
+
 	/// Texels down the face buffer this frame, for the diagnostics log and the
 	/// offline harness. Zero before the first successful Render.
 	int FaceHeight() const
@@ -139,7 +157,23 @@ public:
 		return faceHeight;
 	}
 
+	/// How many times the face buffers have been (re)allocated since this
+	/// object was made, for the offline harness (astable). Each one costs four
+	/// textures and throws the phosphor history away.
+	int FaceAllocations() const
+	{
+		return faceAllocations;
+	}
+
 private:
+	/// Render and Present, which differ only in whether the phosphor moves on.
+	bool draw( const Sample* samples, int n, const RenderParams& params,
+	           GLuint hostFBO, const GLint viewport[ 4 ],
+	           GLuint clipTexture, float maxU, float maxV, bool again );
+
+	/// Whether Render has drawn a frame since InitGL, so Present has one.
+	bool rendered = false;
+
 	/// Uniforms declared by the shared fragment prelude, and therefore needed by
 	/// every pass that turns excitation into light.
 	void SetPreludeUniforms( ffglex::FFGLShader& shader, const RenderParams& params,
@@ -161,8 +195,9 @@ private:
 	GLuint traceVAO = 0;
 	GLuint traceVBO = 0;
 
-	int phosphorIndex = 0;
-	int faceHeight    = 0;
+	int phosphorIndex   = 0;
+	int faceHeight      = 0;
+	int faceAllocations = 0;
 };
 
 } // namespace astable

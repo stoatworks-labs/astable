@@ -1,0 +1,1033 @@
+{
+  "SW Astable": {
+    "uid": "AT01",
+    "kind": "source",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Ch1 Ra",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.3333300054073334
+      },
+      {
+        "name": "Ch1 Rb",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.224030002951622
+      },
+      {
+        "name": "Ch1 C Decade",
+        "type": "choice",
+        "options": [
+          "1 nF",
+          "10 nF",
+          "100 nF",
+          "1 uF",
+          "10 uF",
+          "100 uF"
+        ],
+        "default": "100 nF",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0
+        ],
+        "default_value": 2.0
+      },
+      {
+        "name": "Ch1 C Fine",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch1 CV Source",
+        "type": "choice",
+        "options": [
+          "None",
+          "Ch1 Output",
+          "Ch2 Output",
+          "Ch3 Output",
+          "Ch4 Output",
+          "Ch5 Output",
+          "Ch6 Output",
+          "Ch1 Cap",
+          "Ch2 Cap",
+          "Ch3 Cap",
+          "Ch4 Cap",
+          "Ch5 Cap",
+          "Ch6 Cap",
+          "Audio"
+        ],
+        "default": "None",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0,
+          9.0,
+          10.0,
+          11.0,
+          12.0,
+          13.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Ch1 CV Depth",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch1 Mark-Space",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Ch1 Reset",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "Ch1 Filter",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch1 Level",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Ch2 Ra",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.3333300054073334
+      },
+      {
+        "name": "Ch2 Rb",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.224030002951622
+      },
+      {
+        "name": "Ch2 C Decade",
+        "type": "choice",
+        "options": [
+          "1 nF",
+          "10 nF",
+          "100 nF",
+          "1 uF",
+          "10 uF",
+          "100 uF"
+        ],
+        "default": "100 nF",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0
+        ],
+        "default_value": 2.0
+      },
+      {
+        "name": "Ch2 C Fine",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.00431999983265996
+      },
+      {
+        "name": "Ch2 CV Source",
+        "type": "choice",
+        "options": [
+          "None",
+          "Ch1 Output",
+          "Ch2 Output",
+          "Ch3 Output",
+          "Ch4 Output",
+          "Ch5 Output",
+          "Ch6 Output",
+          "Ch1 Cap",
+          "Ch2 Cap",
+          "Ch3 Cap",
+          "Ch4 Cap",
+          "Ch5 Cap",
+          "Ch6 Cap",
+          "Audio"
+        ],
+        "default": "None",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0,
+          9.0,
+          10.0,
+          11.0,
+          12.0,
+          13.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Ch2 CV Depth",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch2 Mark-Space",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Ch2 Reset",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "Ch2 Filter",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch2 Level",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Ch3 Ra",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.44714999198913574
+      },
+      {
+        "name": "Ch3 Rb",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.44714999198913574
+      },
+      {
+        "name": "Ch3 C Decade",
+        "type": "choice",
+        "options": [
+          "1 nF",
+          "10 nF",
+          "100 nF",
+          "1 uF",
+          "10 uF",
+          "100 uF"
+        ],
+        "default": "10 nF",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0
+        ],
+        "default_value": 1.0
+      },
+      {
+        "name": "Ch3 C Fine",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch3 CV Source",
+        "type": "choice",
+        "options": [
+          "None",
+          "Ch1 Output",
+          "Ch2 Output",
+          "Ch3 Output",
+          "Ch4 Output",
+          "Ch5 Output",
+          "Ch6 Output",
+          "Ch1 Cap",
+          "Ch2 Cap",
+          "Ch3 Cap",
+          "Ch4 Cap",
+          "Ch5 Cap",
+          "Ch6 Cap",
+          "Audio"
+        ],
+        "default": "None",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0,
+          9.0,
+          10.0,
+          11.0,
+          12.0,
+          13.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Ch3 CV Depth",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch3 Mark-Space",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Ch3 Reset",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "Ch3 Filter",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch3 Level",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Ch4 Ra",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.666670024394989
+      },
+      {
+        "name": "Ch4 Rb",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5580000281333923
+      },
+      {
+        "name": "Ch4 C Decade",
+        "type": "choice",
+        "options": [
+          "1 nF",
+          "10 nF",
+          "100 nF",
+          "1 uF",
+          "10 uF",
+          "100 uF"
+        ],
+        "default": "1 uF",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0
+        ],
+        "default_value": 3.0
+      },
+      {
+        "name": "Ch4 C Fine",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch4 CV Source",
+        "type": "choice",
+        "options": [
+          "None",
+          "Ch1 Output",
+          "Ch2 Output",
+          "Ch3 Output",
+          "Ch4 Output",
+          "Ch5 Output",
+          "Ch6 Output",
+          "Ch1 Cap",
+          "Ch2 Cap",
+          "Ch3 Cap",
+          "Ch4 Cap",
+          "Ch5 Cap",
+          "Ch6 Cap",
+          "Audio"
+        ],
+        "default": "None",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0,
+          9.0,
+          10.0,
+          11.0,
+          12.0,
+          13.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Ch4 CV Depth",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch4 Mark-Space",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Ch4 Reset",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "Ch4 Filter",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch4 Level",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Ch5 Ra",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.224030002951622
+      },
+      {
+        "name": "Ch5 Rb",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.11413999646902084
+      },
+      {
+        "name": "Ch5 C Decade",
+        "type": "choice",
+        "options": [
+          "1 nF",
+          "10 nF",
+          "100 nF",
+          "1 uF",
+          "10 uF",
+          "100 uF"
+        ],
+        "default": "100 nF",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0
+        ],
+        "default_value": 2.0
+      },
+      {
+        "name": "Ch5 C Fine",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch5 CV Source",
+        "type": "choice",
+        "options": [
+          "None",
+          "Ch1 Output",
+          "Ch2 Output",
+          "Ch3 Output",
+          "Ch4 Output",
+          "Ch5 Output",
+          "Ch6 Output",
+          "Ch1 Cap",
+          "Ch2 Cap",
+          "Ch3 Cap",
+          "Ch4 Cap",
+          "Ch5 Cap",
+          "Ch6 Cap",
+          "Audio"
+        ],
+        "default": "None",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0,
+          9.0,
+          10.0,
+          11.0,
+          12.0,
+          13.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Ch5 CV Depth",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch5 Mark-Space",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Ch5 Reset",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "Ch5 Filter",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch5 Level",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Ch6 Ra",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5580000281333923
+      },
+      {
+        "name": "Ch6 Rb",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.3333300054073334
+      },
+      {
+        "name": "Ch6 C Decade",
+        "type": "choice",
+        "options": [
+          "1 nF",
+          "10 nF",
+          "100 nF",
+          "1 uF",
+          "10 uF",
+          "100 uF"
+        ],
+        "default": "10 uF",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0
+        ],
+        "default_value": 4.0
+      },
+      {
+        "name": "Ch6 C Fine",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch6 CV Source",
+        "type": "choice",
+        "options": [
+          "None",
+          "Ch1 Output",
+          "Ch2 Output",
+          "Ch3 Output",
+          "Ch4 Output",
+          "Ch5 Output",
+          "Ch6 Output",
+          "Ch1 Cap",
+          "Ch2 Cap",
+          "Ch3 Cap",
+          "Ch4 Cap",
+          "Ch5 Cap",
+          "Ch6 Cap",
+          "Audio"
+        ],
+        "default": "None",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0,
+          9.0,
+          10.0,
+          11.0,
+          12.0,
+          13.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Ch6 CV Depth",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch6 Mark-Space",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Ch6 Reset",
+        "type": "bool",
+        "default": true
+      },
+      {
+        "name": "Ch6 Filter",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Ch6 Level",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "X Source",
+        "type": "choice",
+        "options": [
+          "Off",
+          "Ch1 Output",
+          "Ch2 Output",
+          "Ch3 Output",
+          "Ch4 Output",
+          "Ch5 Output",
+          "Ch6 Output",
+          "Ch1 Cap",
+          "Ch2 Cap",
+          "Ch3 Cap",
+          "Ch4 Cap",
+          "Ch5 Cap",
+          "Ch6 Cap",
+          "Ch1 Filtered",
+          "Ch2 Filtered",
+          "Ch3 Filtered",
+          "Ch4 Filtered",
+          "Ch5 Filtered",
+          "Ch6 Filtered"
+        ],
+        "default": "Ch1 Output",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0,
+          9.0,
+          10.0,
+          11.0,
+          12.0,
+          13.0,
+          14.0,
+          15.0,
+          16.0,
+          17.0,
+          18.0
+        ],
+        "default_value": 1.0
+      },
+      {
+        "name": "Y Source",
+        "type": "choice",
+        "options": [
+          "Off",
+          "Ch1 Output",
+          "Ch2 Output",
+          "Ch3 Output",
+          "Ch4 Output",
+          "Ch5 Output",
+          "Ch6 Output",
+          "Ch1 Cap",
+          "Ch2 Cap",
+          "Ch3 Cap",
+          "Ch4 Cap",
+          "Ch5 Cap",
+          "Ch6 Cap",
+          "Ch1 Filtered",
+          "Ch2 Filtered",
+          "Ch3 Filtered",
+          "Ch4 Filtered",
+          "Ch5 Filtered",
+          "Ch6 Filtered"
+        ],
+        "default": "Ch2 Output",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0,
+          9.0,
+          10.0,
+          11.0,
+          12.0,
+          13.0,
+          14.0,
+          15.0,
+          16.0,
+          17.0,
+          18.0
+        ],
+        "default_value": 2.0
+      },
+      {
+        "name": "Z Source",
+        "type": "choice",
+        "options": [
+          "Off",
+          "Ch1 Output",
+          "Ch2 Output",
+          "Ch3 Output",
+          "Ch4 Output",
+          "Ch5 Output",
+          "Ch6 Output",
+          "Ch1 Cap",
+          "Ch2 Cap",
+          "Ch3 Cap",
+          "Ch4 Cap",
+          "Ch5 Cap",
+          "Ch6 Cap",
+          "Ch1 Filtered",
+          "Ch2 Filtered",
+          "Ch3 Filtered",
+          "Ch4 Filtered",
+          "Ch5 Filtered",
+          "Ch6 Filtered"
+        ],
+        "default": "Off",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0,
+          9.0,
+          10.0,
+          11.0,
+          12.0,
+          13.0,
+          14.0,
+          15.0,
+          16.0,
+          17.0,
+          18.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "X Gain",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Y Gain",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "X Offset",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Y Offset",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Z Mode",
+        "type": "choice",
+        "options": [
+          "Off",
+          "Blank When Low",
+          "Brightness"
+        ],
+        "default": "Off",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Coil X",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Coil Y",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Deflection Gain",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Amp Rail",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6600000262260437
+      },
+      {
+        "name": "Vcc",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.4000000059604645
+      },
+      {
+        "name": "Audio",
+        "type": "choice",
+        "options": [
+          "Local",
+          "Composition",
+          "External"
+        ],
+        "default": "Composition",
+        "values": [
+          2.0,
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Audio Gain",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.25
+      },
+      {
+        "name": "Phosphor",
+        "type": "choice",
+        "options": [
+          "P4 White",
+          "P22 Colour",
+          "P31 Green",
+          "P1 Green",
+          "P2 Long Green",
+          "P7 Blue/Amber",
+          "P11 Blue",
+          "P39 Very Long"
+        ],
+        "default": "P4 White",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Persistence",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.25
+      },
+      {
+        "name": "Focus",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.4000000059604645
+      },
+      {
+        "name": "Face Aspect",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.41499999165534973
+      },
+      {
+        "name": "Corner Radius",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.18000000715255737
+      },
+      {
+        "name": "Overscan",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5625
+      },
+      {
+        "name": "Brightness",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Preset",
+        "type": "choice",
+        "options": [
+          "Custom",
+          "Four Dots",
+          "Lines",
+          "Curves",
+          "Lissajous Crawl",
+          "FM",
+          "Duty Sweep",
+          "Raster"
+        ],
+        "default": "Custom",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0
+        ],
+        "default_value": 0.0
+      }
+    ]
+  }
+}

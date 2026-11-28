@@ -33,6 +33,7 @@ namespace astable
 
 	    ProcessOpenGL:
 	      clock.Update(hostTime)        ms/seconds auto-detect; dt clamped
+	      repeat? beam.Present()        the same instant again: redraw, step nothing
 	      updateAudio()                 the host's spectrum, folded to a level
 	      Resolve(effective params)     0..1 -> ohms, farads, seconds
 	      bench.SetParams(); rate = bench.SampleRate()
@@ -85,6 +86,12 @@ public:
 	const Bench& TheBench() const
 	{
 		return bench;
+	}
+
+	/// The renderer, for the harness to count face allocations on.
+	const BeamGeometry& TheBeam() const
+	{
+		return beam;
 	}
 
 private:

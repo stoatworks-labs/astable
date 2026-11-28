@@ -270,7 +270,8 @@ head_ "The circuit, and the picture"
 # These are the point of the harness: they turn "this is a 555, not a square
 # wave generator" from a sentence in AGENTS.md into something a machine checks.
 if [ -x build/attest ]; then
-    for test in period swing recover markspace yoke dots energy presets defaults names; do
+    for test in period swing recover markspace yoke dots energy presets defaults names \
+                ctor glstate straight realloc; do
         log="/tmp/astable-$test.log"
         if ./build/attest "--$test" >"$log" 2>&1; then
             ok "attest --$test"
@@ -279,6 +280,43 @@ if [ -x build/attest ]; then
             tail -12 "$log"
         fi
     done
+else
+    bad "attest was not built"
+fi
+
+#---------------------------------------------------------------------------
+head_ "Repeat draws (Resolume draws each instant 2-3 times)"
+#---------------------------------------------------------------------------
+# Resolume draws one instant to the preview, the output and a thumbnail, with
+# the same SetTime before each. Anything stepped per CALL rather than per
+# elapsed time -- the timers, the yoke's coupling and coils, the audio
+# follower, the phosphor -- runs fast there and nowhere offline, because a
+# harness draws each frame once. So: the whole --pipe stream drawn once per
+# frame and three times per frame must be the same bytes, every frame.
+if [ -x build/attest ]; then
+    repdir="$(mktemp -d)"
+    rep_case() {
+        local label="$1"; shift
+        ./build/attest --pipe --width 320 --height 180 --frames 90 "$@" >"$repdir/once.rgba" 2>/dev/null
+        ./build/attest --pipe --width 320 --height 180 --frames 90 --repeat 3 "$@" >"$repdir/thrice.rgba" 2>/dev/null
+        if [ -s "$repdir/once.rgba" ] && cmp -s "$repdir/once.rgba" "$repdir/thrice.rgba"; then
+            ok "once = three times per frame, 90 frames byte for byte: $label"
+        else
+            bad "three draws per frame change the picture: $label ($(python3 - "$repdir/once.rgba" "$repdir/thrice.rgba" <<'REP_PY'
+import sys
+a = open( sys.argv[ 1 ], "rb" ).read(); b = open( sys.argv[ 2 ], "rb" ).read()
+n = min( len( a ), len( b ) )
+diff = [ abs( a[ i ] - b[ i ] ) for i in range( n ) if a[ i ] != b[ i ] ]
+print( f"{len( diff )} of {n} channel values differ, worst {max( diff ) if diff else 0}/255" )
+REP_PY
+))"
+        fi
+    }
+    rep_case "Four Dots (the defaults)"
+    rep_case "Lissajous Crawl on P39 at long persistence" --preset 4 --set "Phosphor=7" --set "Persistence=0.5"
+    rep_case "Raster" --preset 7
+    rep_case "audio into Ch1's pin 5" --set "Ch1 CV Source=13" --set "Ch1 CV Depth=1" --audio 0.6
+    rm -rf "$repdir"
 else
     bad "attest was not built"
 fi
@@ -361,6 +399,30 @@ head_ "Cost"
 # "it feels slower" into a comparison.
 if [ -x build/attest ]; then
     ./build/attest --bench 2>&1 | sed -n '3,6p'
+fi
+
+# ---------------------------------------------------------------------------
+# Resolume's own preset menu.
+#
+# presets/arena.json is generated from source/Presets.h by
+# tools/arena_presets_table.py, and the XML CMake compiles in is built from
+# presets/arena.json by stoatworks-backend/resolume-presets. Both must be
+# current. The kit lives outside this repo, so a machine
+# without the backend checkout skips that half.
+# ---------------------------------------------------------------------------
+head_ "Arena presets: Resolume's own menu matches the Preset control"
+if python3 tools/arena_presets_table.py --check >/dev/null; then
+    ok "presets/arena.json agrees with source/Presets.h"
+else
+    bad "presets/arena.json is stale against source/Presets.h: run tools/arena_presets_table.py"
+fi
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [ ! -f "$KIT" ]; then
+    printf '  skip  presets/arena/**.xml against presets/arena.json -- no kit at %s\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+    ok "presets/arena/**.xml agrees with presets/arena.json"
+else
+    bad "presets/arena/**.xml is stale: run $KIT build ."
 fi
 
 #---------------------------------------------------------------------------

@@ -23,6 +23,11 @@
         --presets    every preset renders, all distinct, row 1 = Custom
         --defaults   preset row 1 IS the constructor's defaults (no GL)
         --names      names and displays fit FFGL's 16 characters (no GL)
+        --ctor       the constructor takes microseconds and touches no file
+        --glstate    every GL binding the renderer touches comes back as found
+        --straight   the source's rim is straight colour, as Resolume reads it
+        --realloc    dragging Face Aspect or Focus, or a thumbnail-sized repeat,
+                     reallocates the face buffers only at a rung
         --bench      ms/frame at 720p, 1080p and 4K
         --all        every check above, with a summary
 
@@ -30,6 +35,8 @@
         --list       every parameter    --set "Name=value" (repeatable)
         --audio L    a flat spectrum whose folded level is L, 0..1
         --pipe       raw RGBA frames on stdout, for the video pipeline
+        --repeat N   draw every frame N times at the same instant, as Resolume
+                     does (preview, output, thumbnail); applies to everything
 
     ## --pipe
 
@@ -319,12 +326,20 @@ bool startPlugin( AstablePlugin& plugin, const Target& target )
 /// in engine time more slowly (or faster) than its own frame numbering says --
 /// which is a real filming decision rather than a bug, and is why the clamp is
 /// named here rather than hidden.
-bool renderFrame( AstablePlugin& plugin, const Target& target, int frameIndex,
-                  double frameSeconds = kFrameSeconds )
+/// `--repeat N`: how many times every frame is drawn at its one instant.
+/// Resolume draws an instant to the preview, the output and a thumbnail, with
+/// the same SetTime before each, so a plugin that steps anything per CALL
+/// rather than per elapsed time runs fast there and nowhere offline. With N
+/// above 1 every render path below behaves as Resolume does, and a correct
+/// plugin draws the same picture as with N = 1, byte for byte.
+int gRepeat = 1;
+
+/// One draw at one instant, into one target. Clears first, as a host does.
+bool drawAt( AstablePlugin& plugin, const Target& target, double seconds )
 {
 	//The whole of the harness's determinism is these two lines.
 	plugin.SetClockScaleForTest( 1.0 );
-	plugin.SetTime( static_cast< double >( frameIndex ) * frameSeconds );
+	plugin.SetTime( seconds );
 
 	ProcessOpenGLStruct process {};
 	process.numInputTextures = 0;
@@ -337,6 +352,15 @@ bool renderFrame( AstablePlugin& plugin, const Target& target, int frameIndex,
 	glClear( GL_COLOR_BUFFER_BIT );
 
 	return plugin.ProcessOpenGL( &process ) == FF_SUCCESS;
+}
+
+bool renderFrame( AstablePlugin& plugin, const Target& target, int frameIndex,
+                  double frameSeconds = kFrameSeconds )
+{
+	bool drew = true;
+	for( int pass = 0; pass < std::max( 1, gRepeat ) && drew; ++pass )
+		drew = drawAt( plugin, target, static_cast< double >( frameIndex ) * frameSeconds );
+	return drew;
 }
 
 /// Every parameter's host-facing name, read out of the plugin itself, so a
@@ -1779,6 +1803,354 @@ int checkNames()
 }
 
 //---------------------------------------------------------------------------
+// --ctor
+//---------------------------------------------------------------------------
+/// Arena 7.29 deinitialises a plugin on one thread while instantiating the next
+/// (opening a source from a preset), and the SDK reads its prototype instance
+/// throughout instantiateGL -- which constructs the new instance first. A slow
+/// constructor holds that window open: Spasis crashed Arena with device
+/// enumeration in its constructor. This one used to start the diag log there,
+/// and the first in a process ran `mkdir -p` through std::system: ~5 ms.
+///
+/// MUST be the first construction in the process, which is why main() runs it
+/// before anything else and verify.sh gives it its own invocation. The log
+/// folder is pointed somewhere fresh first, so "touches no file" is a fact
+/// about the file system rather than a timing.
+int checkCtor()
+{
+	char folder[] = "/tmp/attest-ctor-XXXXXX";
+	if( mkdtemp( folder ) == nullptr )
+	{
+		std::fprintf( stderr, "ctor: could not make a scratch folder\n" );
+		return 1;
+	}
+	const std::string logs = std::string( folder ) + "/logs";
+	setenv( "ASTABLE_LOG_DIR", logs.c_str(), 1 );
+
+	using Clock    = std::chrono::steady_clock;
+	const auto t0  = Clock::now();
+	auto* first    = new AstablePlugin;
+	const auto t1  = Clock::now();
+	const double firstUs = std::chrono::duration< double, std::micro >( t1 - t0 ).count();
+
+	const bool touched = access( logs.c_str(), F_OK ) == 0;
+
+	constexpr int kMore = 200;
+	const auto t2       = Clock::now();
+	for( int i = 0; i < kMore; ++i )
+		delete new AstablePlugin;
+	const double meanUs =
+	    std::chrono::duration< double, std::micro >( Clock::now() - t2 ).count() / static_cast< double >( kMore );
+	delete first;
+
+	std::printf( "  first construction %.1f us, the next %d %.1f us each (with destruction)\n", firstUs, kMore, meanUs );
+	std::printf( "  the log folder %s by a constructor\n", touched ? "WAS created" : "was not touched" );
+
+	std::string command = std::string( "rm -rf '" ) + folder + "'";
+	(void)std::system( command.c_str() );
+
+	const int failures = ( touched ? 1 : 0 ) + ( firstUs > 1000.0 ? 1 : 0 ) + ( meanUs > 200.0 ? 1 : 0 );
+	std::printf( failures == 0 ? "ctor: ok\n" : "ctor: %d FAILED\n", failures );
+	return failures;
+}
+
+//---------------------------------------------------------------------------
+// --glstate
+//---------------------------------------------------------------------------
+/// The host's GL state, set to something other than the defaults, must come
+/// back exactly as it went in -- the fleet's check. Resolume draws the rest of
+/// the composition with whatever it finds. Three real frames and a repeat draw
+/// of each, because the first frame allocates (ClearTo sets the clear colour)
+/// and a repeat takes a different path through the renderer.
+int checkGLState()
+{
+	constexpr int kWidth = 320, kHeight = 180;
+	Target target = makeTarget( kWidth, kHeight, false );
+
+	//A program, a vertex array, an array buffer and four textures of the
+	//host's own, all bound, with unit 3 active.
+	auto compile = []( GLenum type, const char* text ) {
+		const GLuint s = glCreateShader( type );
+		glShaderSource( s, 1, &text, nullptr );
+		glCompileShader( s );
+		return s;
+	};
+	const GLuint vs = compile( GL_VERTEX_SHADER, "#version 410 core\nvoid main(){ gl_Position = vec4( 0.0 ); }\n" );
+	const GLuint fs = compile( GL_FRAGMENT_SHADER, "#version 410 core\nout vec4 c;\nvoid main(){ c = vec4( 1.0 ); }\n" );
+	const GLuint hostProgram = glCreateProgram();
+	glAttachShader( hostProgram, vs );
+	glAttachShader( hostProgram, fs );
+	glLinkProgram( hostProgram );
+	GLint linked = 0;
+	glGetProgramiv( hostProgram, GL_LINK_STATUS, &linked );
+
+	GLuint hostArray = 0, hostBuffer = 0, hostTextures[ 4 ] = {};
+	glGenVertexArrays( 1, &hostArray );
+	glGenBuffers( 1, &hostBuffer );
+	glGenTextures( 4, hostTextures );
+	for( GLuint tex : hostTextures )
+	{
+		glBindTexture( GL_TEXTURE_2D, tex );
+		glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, 4, 4, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr );
+	}
+	glBindTexture( GL_TEXTURE_2D, 0 );
+
+	AstablePlugin plugin;
+	plugin.SetFloatParameter( PT_PRESET, 4.0f );//Lissajous Crawl: coils, curves, a halo
+	if( linked == 0 || !startPlugin( plugin, target ) )
+	{
+		std::fprintf( stderr, "glstate: setup failed\n" );
+		return 1;
+	}
+
+	std::map< std::string, int > wrong;
+	int draws = 0;
+	for( int frame = 0; frame < 3; ++frame )
+	{
+		for( int pass = 0; pass < 2; ++pass, ++draws )
+		{
+			glBindFramebuffer( GL_FRAMEBUFFER, target.fbo );
+			glViewport( 7, 5, kWidth - 20, kHeight - 10 );
+			glUseProgram( hostProgram );
+			glBindVertexArray( hostArray );
+			glBindBuffer( GL_ARRAY_BUFFER, hostBuffer );
+			for( int u = 0; u < 4; ++u )
+			{
+				glActiveTexture( static_cast< GLenum >( GL_TEXTURE0 + u ) );
+				glBindTexture( GL_TEXTURE_2D, hostTextures[ u ] );
+			}
+			glActiveTexture( GL_TEXTURE3 );
+			glEnable( GL_BLEND );
+			glBlendFuncSeparate( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ZERO );
+			glClearColor( 0.2f, 0.3f, 0.4f, 0.5f );
+			glEnable( GL_SCISSOR_TEST );
+			glScissor( 0, 0, 4096, 4096 );
+
+			plugin.SetClockScaleForTest( 1.0 );
+			plugin.SetTime( static_cast< double >( frame ) * kFrameSeconds );
+			ProcessOpenGLStruct process {};
+			process.HostFBO = target.fbo;
+			if( plugin.ProcessOpenGL( &process ) != FF_SUCCESS )
+				++wrong[ "render failed" ];
+
+			GLint viewport[ 4 ] = {}, array = 0, buffer = 0, program = 0, unit = 0, fbo = 0, readFbo = 0;
+			GLint srcRGB = 0, dstRGB = 0, srcA = 0, dstA = 0;
+			GLfloat clear[ 4 ] = {};
+			glGetIntegerv( GL_VIEWPORT, viewport );
+			glGetIntegerv( GL_VERTEX_ARRAY_BINDING, &array );
+			glGetIntegerv( GL_ARRAY_BUFFER_BINDING, &buffer );
+			glGetIntegerv( GL_CURRENT_PROGRAM, &program );
+			glGetIntegerv( GL_ACTIVE_TEXTURE, &unit );
+			glGetIntegerv( GL_DRAW_FRAMEBUFFER_BINDING, &fbo );
+			glGetIntegerv( GL_READ_FRAMEBUFFER_BINDING, &readFbo );
+			glGetIntegerv( GL_BLEND_SRC_RGB, &srcRGB );
+			glGetIntegerv( GL_BLEND_DST_RGB, &dstRGB );
+			glGetIntegerv( GL_BLEND_SRC_ALPHA, &srcA );
+			glGetIntegerv( GL_BLEND_DST_ALPHA, &dstA );
+			glGetFloatv( GL_COLOR_CLEAR_VALUE, clear );
+
+			auto expect = [ & ]( bool ok, const std::string& name ) {
+				if( !ok )
+					++wrong[ name ];
+			};
+			expect( viewport[ 0 ] == 7 && viewport[ 1 ] == 5 && viewport[ 2 ] == kWidth - 20 && viewport[ 3 ] == kHeight - 10,
+			        "viewport" );
+			expect( array == static_cast< GLint >( hostArray ), "vertex array" );
+			expect( buffer == static_cast< GLint >( hostBuffer ), "array buffer" );
+			expect( program == static_cast< GLint >( hostProgram ), "program" );
+			expect( unit == GL_TEXTURE3, "active unit" );
+			expect( fbo == static_cast< GLint >( target.fbo ) && readFbo == static_cast< GLint >( target.fbo ), "framebuffer" );
+			expect( glIsEnabled( GL_BLEND ) && srcRGB == GL_SRC_ALPHA && dstRGB == GL_ONE_MINUS_SRC_ALPHA && srcA == GL_ONE
+			            && dstA == GL_ZERO,
+			        "blend" );
+			expect( glIsEnabled( GL_SCISSOR_TEST ), "scissor" );
+			expect( clear[ 0 ] == 0.2f && clear[ 1 ] == 0.3f && clear[ 2 ] == 0.4f && clear[ 3 ] == 0.5f, "clear colour" );
+			for( int u = 0; u < 4; ++u )
+			{
+				GLint bound = 0;
+				glActiveTexture( static_cast< GLenum >( GL_TEXTURE0 + u ) );
+				glGetIntegerv( GL_TEXTURE_BINDING_2D, &bound );
+				expect( bound == static_cast< GLint >( hostTextures[ u ] ), "texture unit " + std::to_string( u ) );
+			}
+			glActiveTexture( GL_TEXTURE0 );
+		}
+	}
+
+	glDisable( GL_SCISSOR_TEST );
+	glDisable( GL_BLEND );
+	glUseProgram( 0 );
+	glBindVertexArray( 0 );
+	glBindBuffer( GL_ARRAY_BUFFER, 0 );
+	plugin.DeInitGL();
+	glDeleteTextures( 4, hostTextures );
+	glDeleteBuffers( 1, &hostBuffer );
+	glDeleteVertexArrays( 1, &hostArray );
+	glDeleteProgram( hostProgram );
+	glDeleteShader( vs );
+	glDeleteShader( fs );
+	releaseTarget( target );
+
+	int failures = 0;
+	for( const auto& entry : wrong )
+	{
+		std::printf( "  %-14s wrong after %d of %d draws\n", entry.first.c_str(), entry.second, draws );
+		failures += entry.second;
+	}
+	std::printf( "  %d draws (3 frames, each drawn twice), 13 kinds of state checked after each: %zu wrong\n", draws,
+	             wrong.size() );
+	std::printf( failures == 0 ? "glstate: ok\n" : "glstate: %d FAILED\n", failures );
+	return failures == 0 ? 0 : 1;
+}
+
+//---------------------------------------------------------------------------
+// --straight
+//---------------------------------------------------------------------------
+/// Resolume reads a SOURCE's pixels as straight colour, so where the face's
+/// antialiased rim half-covers a pixel its colour must be the light there, not
+/// the light times the coverage. Premultiplied, the rim was darkened twice.
+///
+/// Measured without knowing what the light is: Corner Radius changes the face
+/// mask and nothing else -- not the trace, not the halo -- so the same frames
+/// rendered with a square face (A) and a rounded one (B) carry identical light,
+/// and every pixel that A covers fully and B's corner arc covers partly must
+/// read the same colour in both. Premultiplied, B's is A's times its alpha.
+int checkStraight()
+{
+	constexpr int kWidth = 960, kHeight = 540, kFrames = 30;
+
+	auto run = [ & ]( float cornerRadius, std::vector< unsigned char >& out ) -> bool {
+		Target target = makeTarget( kWidth, kHeight, false );
+		AstablePlugin plugin;
+		plugin.SetFloatParameter( PT_PRESET, 7.0f );     //Raster: the beam reaches the bezel
+		plugin.SetFloatParameter( PT_PHOSPHOR, 7.0f );   //P39 Very Long, so the raster fills
+		plugin.SetFloatParameter( PT_PERSISTENCE, 0.5f );
+		plugin.SetFloatParameter( PT_OVERSCAN, 1.0f );
+		plugin.SetFloatParameter( PT_FACE_ASPECT, 0.0f );//1:1, which the raster fills to the corners
+		plugin.SetFloatParameter( PT_CORNER_RADIUS, cornerRadius );
+		if( !startPlugin( plugin, target ) )
+			return false;
+		bool drew = true;
+		for( int frame = 0; frame < kFrames && drew; ++frame )
+			drew = renderFrame( plugin, target, frame );
+		out = readBytes( target );
+		plugin.DeInitGL();
+		releaseTarget( target );
+		return drew;
+	};
+
+	std::vector< unsigned char > square, rounded;
+	if( !run( 0.0f, square ) || !run( 0.6f, rounded ) )
+	{
+		std::fprintf( stderr, "straight: render failed\n" );
+		return 1;
+	}
+
+	long rim = 0;
+	int worst = 0;
+	double sumRatio = 0.0;
+	for( size_t i = 0; i < square.size(); i += 4 )
+	{
+		const int aA = square[ i + 3 ], aB = rounded[ i + 3 ];
+		const int litA = std::max( { square[ i ], square[ i + 1 ], square[ i + 2 ] } );
+		if( aA != 255 || aB < 16 || aB > 239 || litA < 32 )
+			continue;
+		++rim;
+		for( int k = 0; k < 3; ++k )
+			worst = std::max( worst, std::abs( static_cast< int >( square[ i + k ] ) - static_cast< int >( rounded[ i + k ] ) ) );
+		const int litB = std::max( { rounded[ i ], rounded[ i + 1 ], rounded[ i + 2 ] } );
+		sumRatio += static_cast< double >( litB ) / static_cast< double >( litA );
+	}
+
+	std::printf( "  %ld lit rim pixels (alpha 16..239 rounded, 255 square): colour against the square face's, "
+	             "worst %d/255, mean ratio %.3f (straight 1, premultiplied the coverage)\n",
+	             rim, worst, rim > 0 ? sumRatio / static_cast< double >( rim ) : 0.0 );
+
+	const int failures = ( rim < 500 ? 1 : 0 ) + ( worst > 2 ? 1 : 0 );
+	if( rim < 500 )
+		std::printf( "  too few lit rim pixels to measure anything\n" );
+	std::printf( failures == 0 ? "straight: ok\n" : "straight: %d FAILED\n", failures );
+	return failures;
+}
+
+//---------------------------------------------------------------------------
+// --realloc
+//---------------------------------------------------------------------------
+/// Reallocating the face buffers costs four textures and throws the phosphor
+/// history away, so it must happen at a rung and nowhere else. Three ways an
+/// operator or a host could make it happen every frame:
+///
+///   - dragging Face Aspect across its whole travel (1:1 to 2:1), which used to
+///     change the buffer's width, and so reallocate, on every frame;
+///   - dragging Focus across its whole travel, which has always had a ladder;
+///   - a host drawing each instant to its output and again to a thumbnail a
+///     sixth the size, whose height alone would ask for a lower rung.
+///
+/// Each run is 240 frames at 1920x1080, counted from the first allocation.
+int checkRealloc()
+{
+	constexpr int kWidth = 1920, kHeight = 1080, kFrames = 240;
+	int failures = 0;
+
+	auto drag = [ & ]( const char* label, unsigned int id, float from, float to, int allowed ) {
+		Target target = makeTarget( kWidth, kHeight, false );
+		AstablePlugin plugin;
+		plugin.SetFloatParameter( id, from );
+		if( !startPlugin( plugin, target ) )
+		{
+			++failures;
+			return;
+		}
+		renderFrame( plugin, target, 0 );
+		glFinish();
+		const auto start = std::chrono::steady_clock::now();
+		for( int frame = 1; frame <= kFrames; ++frame )
+		{
+			plugin.SetFloatParameter( id, from + ( to - from ) * static_cast< float >( frame ) / kFrames );
+			renderFrame( plugin, target, frame );
+		}
+		glFinish();
+		const double ms = std::chrono::duration< double, std::milli >( std::chrono::steady_clock::now() - start ).count()
+		                / kFrames;
+		const int allocations = plugin.TheBeam().FaceAllocations();
+		std::printf( "  %-26s %3d face allocations (at most %d), %.3f ms/frame\n", label, allocations, allowed, ms );
+		if( allocations > allowed )
+			++failures;
+		plugin.DeInitGL();
+		releaseTarget( target );
+	};
+
+	//Seven aspect rungs; Focus has three rungs at or under 1080 lines.
+	drag( "Face Aspect 0 -> 1", PT_FACE_ASPECT, 0.0f, 1.0f, 7 );
+	drag( "Focus 0 -> 1", PT_FOCUS, 0.0f, 1.0f, 3 );
+
+	{
+		Target output    = makeTarget( kWidth, kHeight, false );
+		Target thumbnail = makeTarget( kWidth / 6, kHeight / 6, false );
+		AstablePlugin plugin;
+		if( !startPlugin( plugin, output ) )
+			++failures;
+		else
+		{
+			for( int frame = 0; frame < kFrames; ++frame )
+			{
+				drawAt( plugin, output, frame * kFrameSeconds );
+				drawAt( plugin, thumbnail, frame * kFrameSeconds );
+			}
+			const int allocations = plugin.TheBeam().FaceAllocations();
+			std::printf( "  %-26s %3d face allocations (at most 1)\n", "output + thumbnail repeat", allocations );
+			if( allocations > 1 )
+				++failures;
+			plugin.DeInitGL();
+		}
+		releaseTarget( thumbnail );
+		releaseTarget( output );
+	}
+
+	std::printf( failures == 0 ? "realloc: ok\n" : "realloc: %d FAILED\n", failures );
+	return failures;
+}
+
+//---------------------------------------------------------------------------
 // --bench
 //---------------------------------------------------------------------------
 int runBenchmark()
@@ -2090,6 +2462,10 @@ void usage()
 		"  --presets           every preset renders, all distinct, row 1 = Custom\n"
 		"  --defaults          preset row 1 IS the constructor's defaults (no GL)\n"
 		"  --names             names and displays fit FFGL's 16 characters (no GL)\n"
+		"  --ctor              the constructor takes microseconds and touches no file (no GL)\n"
+		"  --glstate           every GL binding the renderer touches comes back as found\n"
+		"  --straight          the source's rim is straight colour, as Resolume reads it\n"
+		"  --realloc           Face Aspect, Focus or a thumbnail repeat reallocate only at a rung\n"
 		"  --bench             ms/frame at 720p, 1080p and 4K\n"
 		"  --all               every check above, with a summary\n"
 		"\n"
@@ -2102,6 +2478,7 @@ void usage()
 		"  --preset N          apply factory preset N (1 .. %d)\n"
 		"  --set NAME=VALUE    set a parameter, by id or by name (repeatable)\n"
 		"  --audio L           a flat spectrum whose folded level is L (0..1)\n"
+		"  --repeat N          draw every frame N times at one instant, as Resolume does\n"
 		"  --list              every parameter: id, name, type, current value, range, display\n"
 		"\n"
 		"  --pipe              raw RGBA frames on stdout. A SOURCE reads nothing, so there is\n"
@@ -2135,6 +2512,7 @@ int main( int argc, char** argv )
 	bool doPeriod = false, doSwing = false, doMarkSpace = false, doDots = false, doYoke = false;
 	bool doRecover = false;
 	bool doEnergy = false, doPresets = false, doBench = false, doPipe = false;
+	bool doCtor = false, doGLState = false, doStraight = false, doRealloc = false;
 
 	for( int i = 1; i < argc; ++i )
 	{
@@ -2162,8 +2540,14 @@ int main( int argc, char** argv )
 		else if( arg == "--energy" ) doEnergy = true;
 		else if( arg == "--presets" ) doPresets = true;
 		else if( arg == "--bench" ) doBench = true;
+		else if( arg == "--ctor" ) doCtor = true;
+		else if( arg == "--glstate" ) doGLState = true;
+		else if( arg == "--straight" ) doStraight = true;
+		else if( arg == "--realloc" ) doRealloc = true;
+		else if( arg == "--repeat" ) gRepeat = std::max( 1, std::atoi( next().c_str() ) );
 		else if( arg == "--all" )
-			doNames = doDefaults = doPeriod = doSwing = doRecover = doMarkSpace = doDots = doYoke = doEnergy = doPresets = true;
+			doNames = doDefaults = doPeriod = doSwing = doRecover = doMarkSpace = doDots = doYoke = doEnergy = doPresets =
+			    doCtor = doGLState = doStraight = doRealloc = true;
 		else if( arg == "--size" )
 		{
 			const std::string value = next();
@@ -2189,8 +2573,10 @@ int main( int argc, char** argv )
 		}
 	}
 
-	const bool anyGL = doDots || doEnergy || doPresets || doBench || doPipe || !outPath.empty();
-	const bool any   = anyGL || doList || doNames || doDefaults || doPeriod || doSwing || doRecover || doMarkSpace || doYoke;
+	const bool anyGL = doDots || doEnergy || doPresets || doBench || doPipe || doGLState || doStraight || doRealloc
+	                   || !outPath.empty();
+	const bool any   = anyGL || doList || doNames || doDefaults || doPeriod || doSwing || doRecover || doMarkSpace || doYoke
+	                 || doCtor;
 	if( !any )
 	{
 		usage();
@@ -2214,6 +2600,10 @@ int main( int argc, char** argv )
 		std::setvbuf( stdout, nullptr, _IOLBF, 0 );
 
 	int failures = 0;
+
+	//First of all, because it measures the first construction in the process.
+	if( doCtor )
+		failures += checkCtor();
 
 	//No GL: these run before the context exists and work with no display.
 	if( doList )
@@ -2250,6 +2640,12 @@ int main( int argc, char** argv )
 		failures += checkDots();
 	if( doPresets )
 		failures += checkPresets();
+	if( doGLState )
+		failures += checkGLState();
+	if( doStraight )
+		failures += checkStraight();
+	if( doRealloc )
+		failures += checkRealloc();
 	if( doBench )
 		failures += runBenchmark();
 
@@ -2303,15 +2699,17 @@ int main( int argc, char** argv )
 					++failures;
 				}
 				else
-					std::printf( "wrote %s (%d x %d, %d frames at 1/60 s, engine %.0f Hz)\n", outPath.c_str(), width,
-					             height, std::max( 1, frames ), plugin.TheBench().SampleRate() );
+					std::printf( "wrote %s (%d x %d, %d frames at 1/60 s, each drawn %d time%s, engine %.0f Hz)\n",
+					             outPath.c_str(), width, height, std::max( 1, frames ), gRepeat, gRepeat == 1 ? "" : "s",
+					             plugin.TheBench().SampleRate() );
 			}
 			plugin.DeInitGL();
 		}
 		releaseTarget( target );
 	}
 
-	if( doNames && doDefaults && doPeriod && doSwing && doRecover && doMarkSpace && doDots && doYoke && doEnergy && doPresets )
+	if( doNames && doDefaults && doPeriod && doSwing && doRecover && doMarkSpace && doDots && doYoke && doEnergy && doPresets
+	    && doCtor && doGLState && doStraight && doRealloc )
 		std::printf( "\n%s\n", failures == 0 ? "all checks passed" : "SOME CHECKS FAILED" );
 
 	if( context != nullptr )

@@ -2,6 +2,9 @@
 // on 2026-09-21, renamed into the astable namespace and otherwise unchanged
 // except where a comment below says so. The renderer is the same author's
 // energy-conserving beam model; see ATTRIBUTIONS.md and AGENTS.md.
+//
+// Changed here: faceWidthFor puts the width on a ladder of face aspects. See
+// kAspectLadder.
 
 #include "Tube.h"
 
@@ -20,6 +23,22 @@ constexpr int kLadderLen = static_cast< int >( sizeof( kLadder ) / sizeof( kLadd
 
 /// Texels per sigma below which the spot is visibly a polygon.
 constexpr float kTexelsPerSigma = 3.0f;
+
+/// The face aspects the buffer's WIDTH is allowed to sit on (astable).
+///
+/// The height has a ladder; the width used to be `height * aspect` exactly, so
+/// every movement of a continuous Face Aspect control reallocated all four
+/// face buffers and threw the phosphor history away -- measured at 1080p as
+/// 0.40 ms a frame still and 1.05 ms a frame while the control was dragged,
+/// with a fresh allocation on every frame of the drag. Now the width is the
+/// first rung at or above the aspect asked for, so the buffer has at least the
+/// texels it needs across (the trace is solved per texel in beam units, so a
+/// wider buffer only samples the same spot more finely) and a drag across the
+/// whole 1:1 to 2:1 travel crosses six rungs. The rungs are the common face
+/// shapes, exactly, so a tube set to one of them -- the 4:3 default included
+/// -- gets the buffer it always had.
+constexpr float kAspectLadder[]  = { 1.0f, 1.25f, 4.0f / 3.0f, 1.5f, 1.6f, 16.0f / 9.0f, 2.0f };
+constexpr int kAspectLadderLen   = static_cast< int >( sizeof( kAspectLadder ) / sizeof( kAspectLadder[ 0 ] ) );
 
 /// The same rounded-rectangle signed distance the glass shader evaluates, on the
 /// CPU. Kept as one small function so the graticule is solved against the shape
@@ -91,8 +110,24 @@ int faceSizeFor( float spotFraction, int outputHeight )
 
 int faceWidthFor( int faceHeight, float faceAspect )
 {
-	const float aspect = std::clamp( faceAspect, 0.05f, 20.0f );
-	const int width    = static_cast< int >( std::lround( static_cast< float >( faceHeight ) * aspect ) );
+	float aspect = std::clamp( faceAspect, 0.05f, 20.0f );
+
+	//Onto the ladder when the aspect is inside it; a face narrower than 1:1 or
+	//wider than 2:1 keeps its exact width, as before. The tolerance only keeps
+	//float noise in a control's mapping from missing a rung it was meant to hit.
+	if( aspect >= kAspectLadder[ 0 ] * ( 1.0f - 1e-5f ) && aspect <= kAspectLadder[ kAspectLadderLen - 1 ] )
+	{
+		for( int i = 0; i < kAspectLadderLen; ++i )
+		{
+			if( kAspectLadder[ i ] >= aspect * ( 1.0f - 1e-5f ) )
+			{
+				aspect = kAspectLadder[ i ];
+				break;
+			}
+		}
+	}
+
+	const int width = static_cast< int >( std::lround( static_cast< float >( faceHeight ) * aspect ) );
 	return std::max( width, 1 );
 }
 

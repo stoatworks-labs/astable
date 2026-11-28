@@ -2,6 +2,11 @@
 // on 2026-09-21, renamed into the astable namespace and otherwise unchanged
 // except where a comment below says so. The renderer is the same author's
 // energy-conserving beam model; see ATTRIBUTIONS.md and AGENTS.md.
+//
+// Changed here: synced with vectrix 0.1.14's Present() and straight alpha (the
+// "0.1.14" in comments below is vectrix's version), then two astable changes,
+// each marked: Present() neither reallocates nor redoes the halation, and
+// faceAllocations is counted for the harness.
 
 #include "BeamGeometry.h"
 
@@ -123,6 +128,8 @@ bool BeamGeometry::InitGL()
 
 void BeamGeometry::DeInitGL()
 {
+	rendered = false;
+
 	traceShader.FreeGLResources();
 	decayShader.FreeGLResources();
 	brightShader.FreeGLResources();
@@ -174,9 +181,29 @@ void BeamGeometry::SetPreludeUniforms( FFGLShader& shader, const RenderParams& p
 // One frame
 // ---------------------------------------------------------------------------
 
+bool BeamGeometry::Present( const RenderParams& params, GLuint hostFBO, const GLint viewport[ 4 ],
+                            GLuint clipTexture, float maxU, float maxV )
+{
+	if( !rendered )
+		return false;
+
+	RenderParams again  = params;
+	again.clearHistory  = false;
+	return draw( nullptr, 0, again, hostFBO, viewport, clipTexture, maxU, maxV, true );
+}
+
 bool BeamGeometry::Render( const Sample* samples, int n, const RenderParams& params,
                            GLuint hostFBO, const GLint viewport[ 4 ],
                            GLuint clipTexture, float maxU, float maxV )
+{
+	const bool drawn = draw( samples, n, params, hostFBO, viewport, clipTexture, maxU, maxV, false );
+	rendered         = rendered || drawn;
+	return drawn;
+}
+
+bool BeamGeometry::draw( const Sample* samples, int n, const RenderParams& params,
+                         GLuint hostFBO, const GLint viewport[ 4 ],
+                         GLuint clipTexture, float maxU, float maxV, bool again )
 {
 	if( viewport == nullptr )
 		return false;
@@ -221,16 +248,30 @@ bool BeamGeometry::Render( const Sample* samples, int n, const RenderParams& par
 	// mantissa exactly where a bright dwell has been building for a while --
 	// the accumulator stops climbing and the brightest part of the picture is
 	// the part that stops responding.
-	if( !phosphorBuffer[ 0 ].Ensure( wantWidth, wantHeight, GL_RG32F, ScopeBuffer::Smooth )
-	    || !phosphorBuffer[ 1 ].Ensure( wantWidth, wantHeight, GL_RG32F, ScopeBuffer::Smooth )
-	    || !bloomBuffer[ 0 ].Ensure( bloomWidth, bloomHeight, GL_RGBA16F, ScopeBuffer::Smooth )
-	    || !bloomBuffer[ 1 ].Ensure( bloomWidth, bloomHeight, GL_RGBA16F, ScopeBuffer::Smooth ) )
+	//
+	// Not when drawing the last frame again (astable; vectrix 0.1.14 still
+	// ensures here). The face is sampled by UV, so it shows at any output size
+	// as it is -- and a repeat into a smaller target (a thumbnail) whose height
+	// asks for a lower rung would otherwise reallocate, which CLEARS the face:
+	// that draw would show nothing, and the next real frame would reallocate
+	// back and start the phosphor from black.
+	if( !again )
 	{
-		diag::error( "could not allocate the face buffers" );
-		return false;
-	}
+		if( phosphorBuffer[ 0 ].GetWidth() != static_cast< GLuint >( wantWidth )
+		    || phosphorBuffer[ 0 ].GetHeight() != static_cast< GLuint >( wantHeight ) )
+			++faceAllocations;
 
-	faceHeight = wantHeight;
+		if( !phosphorBuffer[ 0 ].Ensure( wantWidth, wantHeight, GL_RG32F, ScopeBuffer::Smooth )
+		    || !phosphorBuffer[ 1 ].Ensure( wantWidth, wantHeight, GL_RG32F, ScopeBuffer::Smooth )
+		    || !bloomBuffer[ 0 ].Ensure( bloomWidth, bloomHeight, GL_RGBA16F, ScopeBuffer::Smooth )
+		    || !bloomBuffer[ 1 ].Ensure( bloomWidth, bloomHeight, GL_RGBA16F, ScopeBuffer::Smooth ) )
+		{
+			diag::error( "could not allocate the face buffers" );
+			return false;
+		}
+
+		faceHeight = wantHeight;
+	}
 
 	if( params.clearHistory )
 	{
@@ -238,8 +279,10 @@ bool BeamGeometry::Render( const Sample* samples, int n, const RenderParams& par
 		phosphorBuffer[ 1 ].ClearTo( 0.0f, 0.0f, 0.0f, 0.0f );
 	}
 
-	const int target  = phosphorIndex;
-	const int history = 1 - phosphorIndex;
+	// Drawn again, the face is the buffer the last render wrote, which is the
+	// one phosphorIndex is NOT pointing at now that it has flipped.
+	const int target  = again ? 1 - phosphorIndex : phosphorIndex;
+	const int history = 1 - target;
 
 	//-----------------------------------------------------------------------
 	// Everything the shape of the face implies, worked out once.
@@ -269,7 +312,7 @@ bool BeamGeometry::Render( const Sample* samples, int n, const RenderParams& par
 	// the whole point is that the driver orphans the old storage rather than
 	// waiting for the previous frame's draw to finish reading it.
 	//-----------------------------------------------------------------------
-	if( n > 0 )
+	if( n > 0 && !again )
 	{
 		glBindBuffer( GL_ARRAY_BUFFER, traceVBO );
 		glBufferData( GL_ARRAY_BUFFER,
@@ -279,8 +322,10 @@ bool BeamGeometry::Render( const Sample* samples, int n, const RenderParams& par
 	}
 
 	//-----------------------------------------------------------------------
-	// 1 and 2. Decay, then deposit, into the same target.
+	// 1 and 2. Decay, then deposit, into the same target. Not when drawing the
+	// last frame again: that frame has already decayed and been deposited.
 	//-----------------------------------------------------------------------
+	if( !again )
 	{
 		ScopedFBOBinding fbo( phosphorBuffer[ target ].GetGLID(), ScopedFBOBinding::RB_REVERT );
 
@@ -350,8 +395,10 @@ bool BeamGeometry::Render( const Sample* samples, int n, const RenderParams& par
 	//-----------------------------------------------------------------------
 	// 3 to 5. Halation, all at quarter size.
 	//-----------------------------------------------------------------------
+	// Not again, either: the bloom buffers still hold what the last render made
+	// of the same face (astable; vectrix 0.1.14 recomputes it).
 	const bool useHalation = params.halation > 0.001f;
-	if( useHalation )
+	if( useHalation && !again )
 	{
 		{
 			ScopedFBOBinding fbo( bloomBuffer[ 0 ].GetGLID(), ScopedFBOBinding::RB_REVERT );
@@ -477,6 +524,7 @@ bool BeamGeometry::Render( const Sample* samples, int n, const RenderParams& par
 		glassShader.Set( "Opacity", std::clamp( params.opacity, 0.0f, 1.0f ) );
 
 		glassShader.Set( "HasClip", clipTexture != 0 ? 1.0f : 0.0f );
+		glassShader.Set( "StraightOut", params.straightAlpha ? 1.0f : 0.0f );
 		glassShader.Set( "ClipMaxUV", maxU, maxV );
 
 		quad.Draw();
@@ -497,7 +545,8 @@ bool BeamGeometry::Render( const Sample* samples, int n, const RenderParams& par
 
 	glBindBuffer( GL_ARRAY_BUFFER, 0 );
 
-	phosphorIndex = history;
+	if( !again )
+		phosphorIndex = history;
 
 	return true;
 }

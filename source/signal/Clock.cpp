@@ -2,6 +2,8 @@
 // on 2026-09-21, renamed into the astable namespace and otherwise unchanged
 // except where a comment below says so. The renderer is the same author's
 // energy-conserving beam model; see ATTRIBUTIONS.md and AGENTS.md.
+//
+// Changed here: the repeat guard at the top of Update. See Clock.h.
 
 #include "Clock.h"
 
@@ -18,6 +20,34 @@ static constexpr int kClockVotes = 4;
 
 void Clock::Update( double hostTime )
 {
+	//The repeat guard, first: a draw of an instant already drawn must not touch
+	//anything below -- not the position, not the frame length, not the unit vote
+	//(whose wall-clock delta should span the whole frame, not the gap since the
+	//preview's draw). Measured on the host's own clock, in seconds once the
+	//unit is known; before that a repeat is an exact repeat in either unit.
+	//guardTime only moves on a call that counts, so a clock creeping forward by
+	//less than kRepeatSeconds a call still adds up to a frame eventually.
+	repeated = false;
+	if( hostTime >= 0.0 )
+	{
+		if( guardTime >= 0.0 )
+		{
+			const double moved = ( hostTime - guardTime ) * ( clockScale != 0.0 ? clockScale : 1.0 );
+			if( moved >= 0.0 && moved < kRepeatSeconds )
+			{
+				if( ++repeatRun <= kMaxRepeats )
+				{
+					repeated = true;
+					return;
+				}
+				//A stopped clock: fall through and count this call.
+			}
+			else
+				repeatRun = 0;
+		}
+		guardTime = hostTime;
+	}
+
 	double raw;
 	if( hostTime >= 0.0 )
 	{
@@ -115,6 +145,9 @@ void Clock::Reset()
 	lastRawTime = -1.0;
 	lastNow     = -1.0;
 	now         = 0.0;
+	guardTime   = -1.0;
+	repeatRun   = 0;
+	repeated    = false;
 	//clockScale deliberately survives: the host has not changed, and
 	//re-deciding costs two frames of wrong-rate motion every time Reset is hit.
 }

@@ -182,7 +182,7 @@ dumper of the header: it needs a C++17 compiler (`$CXX` or `c++`).
 
 Checked in Arena 7.29 on macOS (`arena_presets.py check`): all eleven listed,
 each applying exactly what `arena.json` asks for; the contact sheet looked right.
-On Windows: WINDOWS_PENDING.
+On Windows: in Arena 7.27.1 in a virtual machine with no graphics card, the CI build loads with all 87 controls as they should be, draws, and lists all eleven presets, each recalling exactly.
 
 ### A sampled comparator is a 1% error, and it is the one this plugin claims
 
@@ -418,7 +418,7 @@ driven through Arena's REST API: all eleven presets in Resolume's own menu liste
 each applying exactly what `presets/arena.json` asks for (`arena_presets.py
 check`), and a contact sheet of them that looked right. Nothing was timed, and the
 repeat, alpha, Face Aspect and GL fixes are proved in `attest`, not measured in
-Arena. v0.1.2 on Windows: WINDOWS_PENDING.
+Arena. v0.1.2 on Windows: in Arena 7.27.1 in a virtual machine with no graphics card, the CI build loads with all 87 controls as they should be, draws, and lists all eleven presets, each recalling exactly.
 
 **Verified in Resolume Arena 7.27.1 on Windows, 2026-09-21** — on **win-lab**, an
 x64 Windows 11 Pro VM with no GPU, so OpenGL is **Mesa llvmpipe** dropped in

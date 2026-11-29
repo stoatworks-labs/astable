@@ -80,7 +80,7 @@ Dots Long Green and Four Dots Audio from `presets/arena-extra.json`.
   from a constructor.
 - In Arena 7.29 on macOS every one is listed and applies exactly what arena.json
   asks for (`arena_presets.py check`), and the contact sheet looked right. On
-  Windows: WINDOWS_PENDING.
+  Windows: in Arena 7.27.1 in a virtual machine with no graphics card, the CI build loads with all 87 controls as they should be, draws, and lists all eleven presets, each recalling exactly.
 
 ## Notes
 - ☠️ **Resolume draws each instant several times** (preview, output, thumbnails)
@@ -174,7 +174,7 @@ Dots Long Green and Four Dots Audio from `presets/arena-extra.json`.
   preview. v0.1.2 loaded in Arena 7.29 on macOS (2026-11-28) and its eleven
   presets checked there (`arena_presets.py check`, contact sheet by eye); the
   repeat, alpha and GL fixes are proved in attest, not in Arena. v0.1.2 on
-  Windows: WINDOWS_PENDING. Nothing was timed in a host — the ms/frame figures
+  Windows: in Arena 7.27.1 in a virtual machine with no graphics card, the CI build loads with all 87 controls as they should be, draws, and lists all eleven presets, each recalling exactly. Nothing was timed in a host — the ms/frame figures
   are attest on macOS. No long session, no composition save/reload.
 - Four Dots Audio has never had real audio: no host audio has reached the plugin.
 - Never checked against a real 555.

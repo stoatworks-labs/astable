@@ -4,7 +4,7 @@
 > (Anthropic), directed and reviewed by a human author. **An earlier build was registered,
 > loaded and instantiated in Resolume Arena 7.27.1 on Windows, on a software rasteriser. v0.1.2
 > has been loaded in Arena 7.29 on macOS, where every preset in Resolume's own menu is listed
-> and applies exactly the values it should; v0.1.2 on Windows: WINDOWS_PENDING** (see
+> and applies exactly the values it should; v0.1.2 on Windows: in Arena 7.27.1 in a virtual machine with no graphics card, the CI build loads with all 87 controls as they should be, draws, and lists all eleven presets, each recalling exactly** (see
 > [Status](#status)). The circuit is measured
 > rather than taken on trust: `attest --period` drives ten (Ra, Rb, C) triples through the
 > simulated timers and fails if the period misses 0.693 (Ra + 2Rb) C or the duty misses
@@ -313,7 +313,7 @@ values `presets/arena.json` asks for (`arena_presets.py check`, from
 stoatworks-backend/resolume-presets), and a contact sheet of them looked right.
 That check sets values and reads them back. The repeat-draw, alpha, Face Aspect
 and GL-state fixes are proved in `attest`, not by measuring Arena. v0.1.2 on
-Windows: WINDOWS_PENDING.
+Windows: in Arena 7.27.1 in a virtual machine with no graphics card, the CI build loads with all 87 controls as they should be, draws, and lists all eleven presets, each recalling exactly.
 
 ### In Resolume Arena, on Windows — 2026-09-21
 

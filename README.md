@@ -51,15 +51,15 @@ a read of [what the page says it doesn't reproduce](https://astable-demo.stoatwo
 
 ## Download
 
-**[v0.1.1](https://github.com/stoatworks-labs/astable/releases/tag/v0.1.1)** — prebuilt for macOS and Windows. Pick your platform:
+**[v0.1.2](https://github.com/stoatworks-labs/astable/releases/tag/v0.1.2)** — prebuilt for macOS and Windows. Pick your platform:
 
 <details>
 <summary><b>macOS</b> — Universal (Apple Silicon + Intel)</summary>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| Universal (Apple Silicon + Intel) · .dmg disk image | [`astable-0.1.1-macos-universal.dmg`](https://github.com/stoatworks-labs/astable/releases/download/v0.1.1/astable-0.1.1-macos-universal.dmg) | 249 KB |
-| Universal (Apple Silicon + Intel) · .zip archive | [`astable-macos-universal.zip`](https://github.com/stoatworks-labs/astable/releases/latest/download/astable-macos-universal.zip) | 206 KB |
+| Universal (Apple Silicon + Intel) · .dmg disk image | [`astable-0.1.2-macos-universal.dmg`](https://github.com/stoatworks-labs/astable/releases/download/v0.1.2/astable-0.1.2-macos-universal.dmg) | 303 KB |
+| Universal (Apple Silicon + Intel) · .zip archive | [`astable-macos-universal.zip`](https://github.com/stoatworks-labs/astable/releases/latest/download/astable-macos-universal.zip) | 250 KB |
 
 </details>
 
@@ -68,8 +68,8 @@ a read of [what the page says it doesn't reproduce](https://astable-demo.stoatwo
 
 | Build | Download | Size |
 | --- | --- | --- |
-| x64 · .exe installer | [`astable-0.1.1-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/astable/releases/download/v0.1.1/astable-0.1.1-windows-x86_64-setup.exe) | 235 KB |
-| x64 · .zip archive | [`astable-windows-x86_64.zip`](https://github.com/stoatworks-labs/astable/releases/latest/download/astable-windows-x86_64.zip) | 128 KB |
+| x64 · .exe installer | [`astable-0.1.2-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/astable/releases/download/v0.1.2/astable-0.1.2-windows-x86_64-setup.exe) | 281 KB |
+| x64 · .zip archive | [`astable-windows-x86_64.zip`](https://github.com/stoatworks-labs/astable/releases/latest/download/astable-windows-x86_64.zip) | 157 KB |
 
 </details>
 
